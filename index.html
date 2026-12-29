@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beyond Periodicity — An interactive study of coordinate MLPs</title>
+<meta name="description" content="Revisit an ECCV 2022 paper with 54 trained networks. Explore how Gaussian width changes image fitting and interpolation.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%232d45cc'/%3E%3Cpath fill='none' stroke='white' stroke-width='3' d='M4 37C18 37 16 10 24 10S30 37 44 37'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script defer src="results.js"></script><script defer src="lab.js"></script>
+</head>
+<body id="top">
+<header><nav class="wrap"><a class="brand" href="#top"><svg width="45" height="34" viewBox="0 0 45 34" aria-hidden="true"><path d="M0 30C16 30 14 4 22 4S29 30 45 30M0 30C8 30 11 10 22 10S36 30 45 30M0 30C7 25 12 17 22 17S38 25 45 30" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>Coordinate MLPs</a>
+<div class="navlinks"><a href="#method">Method</a><a href="#lab">Experiment</a><a href="#results">Results</a><a href="#film">Video</a></div><a href="https://www.ecva.net/papers/eccv_2022/papers_ECCV/papers/136930139.pdf" class="paper">Paper ↗</a></nav></header>
+<main>
+<section class="hero wrap">
+<div class="intro">
+<div class="kicker"><span class="dot"></span>ECCV 2022 &nbsp; / &nbsp; Independent reproduction</div>
+<h1>Beyond<br><em>Periodicity</em></h1>
+<p class="subtitle">Towards a Unifying Framework for Activations in Coordinate-MLPs</p>
+<p class="byline">A paper by Sameera Ramasinghe and Simon Lucey</p>
+<p class="lede">Can a network learn the rim of a cup from just half the pixels? Drag the divider to compare two networks trained on the same coordinates.</p>
+<div class="actions"><a class="primary" href="#lab">Explore the experiment <span>↓</span></a><a class="secondary" href="#film"><span aria-hidden="true">▷</span> Watch video</a></div>
+</div>
+<figure class="teaser">
+<div class="split" id="split">
+<div id="rightImg" class="photo"></div><div id="leftImg" class="photo"></div>
+<span class="badge left">ReLU</span><span class="badge right">Gaussian · σ = 0.08</span>
+<div class="rail"><span>↔</span></div>
+<input aria-label="Reveal the ReLU reconstruction on the left" id="wipe" type="range" min="0" max="100" value="44">
+</div>
+<figcaption><div id="photos" class="photos" role="group" aria-label="Compare an image">
+<button data-pic="coffee" aria-label="Coffee" aria-pressed="true"><img width="60" height="40" alt="" src="coffee.png"></button>
+<button data-pic="chelsea" aria-label="Chelsea" aria-pressed="false"><img width="60" height="40" alt="" src="chelsea.png"></button>
+<button data-pic="rocket" aria-label="Rocket" aria-pressed="false"><img width="60" height="40" alt="" src="rocket.png"></button></div>
+<div><span id="heroPic">Coffee</span> / Seed 7<br>12,000 updates</div></figcaption>
+</figure>
+</section>
+<section class="finding"><div class="wrap"><div class="kicker">What we found</div><p>At σ = 0.08, the Gaussian network gained <strong id="delta"></strong> over ReLU on unseen pixels. A simple average of neighboring colors still scored higher.</p><a href="#results">See the numbers ↓</a></div></section>
+<section id="method" class="wrap block">
+<div class="kicker">01 &nbsp; / &nbsp; Paper explained</div>
+<h2>From coordinates to color</h2>
+<p class="lead">A coordinate network stores an image in its weights. Give it a location <i>(x, y)</i> and it returns three color values. The hard part is learning where a tiny move should change those values sharply.</p>
+<div class="pipeline">
+<figure><svg id="grid" viewBox="0 0 240 125" role="img" aria-label="Checkerboard sampling of known and withheld coordinates"></svg><h3>01 &nbsp; Sample positions</h3><p>We reveal every other pixel in a checkerboard. The outlined cells stay hidden during training.</p></figure>
+<figure><svg id="net" viewBox="0 0 240 125" role="img" aria-label="Schematic of two inputs, three hidden layers and three color outputs"></svg><h3>02 &nbsp; Transform the inputs</h3><p>Each hidden layer mixes features and applies one activation. Our three layers each use 64 units.</p></figure>
+<figure><svg id="signal" viewBox="0 0 240 125" role="img" aria-label="Red, green and blue intensities along row 47 of the coffee image"></svg><h3>03 &nbsp; Predict RGB</h3><p>A linear layer maps features to colors. The traces show the target colors along row 47 of Coffee.</p></figure>
+</div>
+<div class="theory">
+<div><div class="kicker">Try the activation</div><h2>How steep is a bell?</h2>
+<p>The paper asks what makes a sine wave useful. A Gaussian never repeats, yet its width controls how fast it can change. Its slope also varies across the input, so a neuron can be flat near one point and steep near another.</p>
+<p class="math">g(z) = exp[−z² / (2σ²)]<br>g′(z) = −(z / σ²) g(z)</p>
+<p>At z = ±σ, the absolute slope peaks at e<sup>−½</sup> / σ. Halving σ doubles this peak. The weights and the operating point determine how much of it reaches the output.</p>
+</div>
+<figure class="curve">
+<div class="row"><b>Gaussian response</b><span id="slope"></span></div>
+<svg viewBox="0 0 460 230" id="bell" role="img" aria-label="Gaussian curve with tangent at its steepest descending point"></svg>
+<div class="row"><label for="sigma">Width σ</label><b id="sigmaText"></b></div>
+<input id="sigma" type="range" min="4" max="64" step="1" value="16">
+<figcaption>Blue shows the activation. The orange line touches it at z = σ. This plot uses the formula directly.</figcaption>
+</figure></div>
+<details><summary>What did the original paper show?</summary><p>In Figure 2, the authors fit a photograph with several activations. Gaussian, Laplacian, ExpSin and quadratic units preserved fine structure that was blurred with ReLU. In Figure 3, they also show that Gaussian networks can recover detail in novel views without positional embeddings.</p><p>Figure 7 motivates our next question. If both an overly broad and an overly narrow activation hurt image quality, which pixels suffer most? We score the pixels the model sees and the ones we hide separately.</p></details><details><summary>Why measure stable rank as well as slope?</summary><p>Stack the last hidden vectors for all training pixels into a matrix H. Each output channel is an affine combination of these features. When a few directions dominate, the features offer little variety to the output layer. The paper uses stable rank, ‖H‖<sub>F</sub>² / ‖H‖<sub>2</sub>², to summarize how widely the energy spreads across singular directions.</p><p>We compute this ratio on the uncentered training features. A large value can accompany rapid changes between adjacent inputs. The sweep below tests whether those changes actually help on unseen pixels. Stable rank alone cannot determine interpolation quality.</p></details>
+</section>
+<section id="lab" class="dark"><div class="wrap block">
+<div class="kicker">02 &nbsp; / &nbsp; Replay the experiment</div>
+<h2>Watch the image take shape</h2>
+<p class="lead">Choose a photograph and a width. Scrub through 31 saved checkpoints, or play them in sequence. Every prediction below comes from a trained model with seed 7.</p>
+<div class="controls"><div><label for="scene">Photograph</label><select id="scene"><option value="coffee">Coffee</option><option value="chelsea">Chelsea</option><option value="rocket">Rocket</option></select></div>
+<div><label for="width">Gaussian width</label><select id="width"><option value="g04">σ = 0.04</option><option value="g08" selected>σ = 0.08</option><option value="g16">σ = 0.16</option><option value="g32">σ = 0.32</option><option value="g64">σ = 0.64</option></select></div>
+<button class="outline" id="error" aria-pressed="false">Show error maps</button></div>
+<div class="gallery">
+<figure><div class="label">Reference</div><canvas width="144" height="96" id="ref" aria-label="Full reference photograph"></canvas><figcaption>144 × 96 pixels</figcaption></figure>
+<figure><div class="label orange">ReLU</div><canvas width="144" height="96" id="relu" aria-label="ReLU prediction or error"></canvas><figcaption id="reluScore"></figcaption></figure>
+<figure><div class="label blue">Gaussian</div><canvas width="144" height="96" id="gauss" aria-label="Gaussian prediction or error"></canvas><figcaption id="gaussScore"></figcaption></figure>
+</div>
+<p id="mapNote" class="note">Scores use only the 6,912 hidden pixels. Higher PSNR means lower mean squared error.</p>
+<div class="timeline"><button id="play">▶ &nbsp;Play</button><input aria-label="Training checkpoint" id="step" type="range" min="0" max="30" value="30"><output for="step" id="counter"></output></div>
+<div class="chartbox"><div><h3>Held-out PSNR</h3><p id="readout"></p><p class="note">The timeline visits saved checkpoints at equal intervals. The plot uses actual update counts.</p></div><svg viewBox="0 0 600 206" id="chart" role="img" aria-label="Held-out PSNR in decibels versus training updates for the selected models"></svg></div>
+</div></section>
+<section id="results" class="wrap block">
+<div class="kicker">03 &nbsp; / &nbsp; Our measurements</div><h2>When fitting gets ahead of prediction</h2>
+<p class="lead" id="summary"></p>
+<div class="filters"><label>Image <select id="filter"><option value="all">All photographs</option><option value="coffee">Coffee</option><option value="chelsea">Chelsea</option><option value="rocket">Rocket</option></select></label>
+<label>Updates <select id="budget"><option value="3000">3,000</option><option value="12000" selected>12,000</option></select></label></div>
+<div class="scroll"><table><thead><tr><th>Activation</th><th>Train (dB)</th><th>Held out (dB)</th><th>Gap (dB)</th><th>Stable rank</th></tr></thead><tbody id="resultsTable"></tbody></table></div>
+<p class="note" id="tableCaption"></p><p class="note">Gap = training PSNR − held-out PSNR. The highlighted row has the highest held-out mean among the networks. Averages use unrounded scores.</p>
+<div class="twocol"><div><h3>Why a local average wins</h3><p>Every missing interior pixel has four observed neighbors. Their mean exploits this geometry directly. The MLP has to learn spatial structure from coordinates and colors alone. Our baseline averages the available neighbors at the boundary.</p></div>
+<div><h3>What the comparison covers</h3><p>We revisit the image-fitting question in Section 4.1 and add a checkerboard split and width sweep. The best width is descriptive, selected on these same images. Three photographs cannot establish a universal setting or validate the paper’s 3D results.</p></div></div>
+<details><summary>Training protocol, controls and metrics</summary>
+<p>We center-crop and resize three RGB images to 144 × 96. Pixel indices are mapped independently to [−1, 1] on each axis. An even index sum puts a pixel in training. The other half is held out. Each network fits one photograph, with no positional encoding.</p>
+<p>Each run uses 2 → 64 → 64 → 64 → 3 units, Xavier normal weights, uniform biases in [−0.1, 0.1], mean squared error and Adam with β₁ = 0.9, β₂ = 0.999 and ε = 10⁻⁸. We sample 384 training pixels with replacement per update. The learning rate decays from 0.001 to 0.0001 on a cosine schedule over 3,000 updates and stays there until 12,000.</p>
+<p>The six settings share the same initialization and sampled pixel sequence within each seed (7, 23, 61). We clip predictions to [0, 1] for evaluation and compute −10 log₁₀(MSE) over RGB entries before 8-bit display rounding. The model never updates on held-out colors. Reported scores are arithmetic means in decibels.</p></details>
+<div class="actions"><a class="primary" href="results.csv" download>Download results ↓</a><a class="secondary" href="reproduction.zip" download>Experiment files ↓</a></div>
+</section>
+<section id="film"><div class="wrap block movie"><div><div class="kicker">04 &nbsp; / &nbsp; Experiment video</div><h2>Three images,<br>one test</h2><p>Follow each reconstruction from random weights to the final update. Watch the cup rim, the cat’s eyes and the rocket tower.</p><p class="note">Silent video with English captions. The replay shows saved predictions in checkpoint order.</p></div>
+<video controls preload="none" playsinline poster="poster.jpg" aria-label="Training comparison with English annotations"><source src="replay.mp4" type="video/mp4">Your browser cannot play this video.</video></div></section>
+<section class="wrap block sources" id="sources"><div class="kicker">05 &nbsp; / &nbsp; Sources</div><div class="twocol">
+<div><h3>Original research</h3><p>Sameera Ramasinghe and Simon Lucey. <i>Beyond Periodicity: Towards a Unifying Framework for Activations in Coordinate-MLPs.</i> ECCV 2022, pp. 142–158.</p>
+<div class="links"><a href="https://www.ecva.net/papers/eccv_2022/papers_ECCV/papers/136930139.pdf">Paper PDF ↗</a><a href="https://github.com/samgregoost/Beyond_periodicity">Authors’ code ↗</a><a href="https://arxiv.org/abs/2111.15135">arXiv ↗</a></div></div>
+<div><h3>Images and project files</h3><p>Coffee by Rachel Michetti and Chelsea by Stefan van der Walt (CC0). Rocket by SpaceX (public domain). All three images come from scikit-image 0.24.0.</p>
+<div class="links"><a href="https://scikit-image.org/docs/0.24.x/api/skimage.data.html">Image credits ↗</a><a href="https://github.com/NobleBuddhistScholar/beyond-periodicity-lab">Project repository ↗</a></div></div></div></section>
+</main><footer><div class="wrap row"><span>Independent coursework study of Beyond Periodicity</span><a href="#top">Back to top ↑</a></div></footer>
+</body></html>
+
